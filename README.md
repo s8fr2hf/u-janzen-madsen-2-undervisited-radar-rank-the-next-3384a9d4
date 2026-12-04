@@ -16,7 +16,11 @@ Roblox games and ranks the under-25,000-visit games most likely to pass
   median, so a spike can never ratchet the estimated level up.
 - **Level and trend.** The current level is the median of the last three
   cleaned days; the growth rate is the log-linear slope of the last ten
-  cleaned days, floored so a fading game is treated as nearly flat.
+  cleaned days, floored so a fading game is treated as nearly flat. A
+  slope fitted to only a few days of history is mostly noise, so it is
+  shrunk toward flat by sqrt(min(1, days / 7)): a 3–4 day launch is not
+  projected as if its early burst lasts. A game with a single day of
+  history takes that day as its level instead of scoring nothing.
 - **Projection.** Daily visits keep growing at that rate for up to 16
   days (capped at 8x the current level), then hold flat, for 30 days.
   The projection is scaled by staying power — favorites share and
@@ -25,14 +29,15 @@ Roblox games and ranks the under-25,000-visit games most likely to pass
 - **How many to pick.** The week kind shows in the data: the median
   game's recent week vs its earlier week drifts up in a viral week,
   down in a quiet week, and down further when nothing breaks out. The
-  pick count follows it (3 quiet, 5 normal, 10 viral), marginal picks
-  below 0.5 probability are dropped, and a week that looks like nothing
-  will break out gets an empty list. Leftover slots in normal and viral
-  weeks go to the new-launch lottery: 1–2 day old games with a strong
-  first day.
+  pick count follows it (2 quiet, 5 normal, 10 viral) — a quiet week
+  only has 2–4 breakouts, so a third pick usually dilutes the score.
+  Marginal picks below 0.5 probability are dropped, and a week that
+  looks like nothing will break out gets an empty list. Leftover slots
+  in normal and viral weeks go to the new-launch lottery: 1–2 day old
+  games with a strong first day.
 
-Tuned on the kit's 12 public practice snapshots: it scores 0.43–1.00 on
-each (bar 0.4), 8.6 of 12 in total, including 1.00 on all three
+Tuned on the kit's 12 public practice snapshots: it scores 0.47–1.00 on
+each (bar 0.4), 9.0 of 12 in total, including 1.00 on all three
 no-breakout weeks.
 
 ## Run it

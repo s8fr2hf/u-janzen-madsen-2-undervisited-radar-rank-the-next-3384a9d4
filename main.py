@@ -34,8 +34,10 @@ The week kind is not in the snapshot, but it shows in the data: the
 median game in a viral week keeps drifting up, in a quiet week it drifts
 down, and in a week where nothing broke out it drifts down further. The
 median ratio of each game's recent week to its earlier week (on cleaned
-series) estimates the kind, and the number of picks follows it: 3 in a
-quiet week, 5 in a normal week, 10 in a viral week. Emitting more picks
+series) estimates the kind, and the number of picks follows it: 2 in a
+quiet week, 5 in a normal week, 10 in a viral week. A quiet week only
+has 2-4 breakouts, so a third pick is usually a miss that dilutes the
+score (it grows the denominator without adding to the numerator). Emitting more picks
 than there are breakouts dilutes the score, so marginal picks below a
 probability of 0.5 are dropped. In a week that looks like nothing will
 break out, the answer is the empty list -- unless one game looks very
@@ -65,7 +67,7 @@ EMPTY_PROB = 0.85      # a lone pick in a no-breakout-looking week needs this
 DRIFT_NONE = 0.92      # median platform drift below this: nothing breaks out
 DRIFT_QUIET = 1.00     # below this: quiet week
 DRIFT_VIRAL = 1.15     # above this: viral week
-PICKS_QUIET = 3
+PICKS_QUIET = 2
 PICKS_NORMAL = 5
 PICKS_VIRAL = 10
 LOTTERY_FIRST_DAY = 500  # a 1-2 day old launch needs this first day to be a ticket
@@ -126,9 +128,16 @@ def breakout_probability(game):
         return None
     level = statistics.median(cleaned[-3:])
     if level <= 0:
-        return None
+        # A game with a single day of history has a zero median: its
+        # level is that one day, not zero (else it could never be scored).
+        level = nonzero[-1]
+        if level <= 0:
+            return None
     recent = [v for v in cleaned[-SLOPE_WINDOW:] if v > 0]
-    slope = max(log_slope(recent), MIN_SLOPE)
+    # A slope fitted to only a few days of history is mostly noise:
+    # shrink it toward flat in proportion to how much history backs it,
+    # so a 3-4 day launch is not projected as if its early burst lasts.
+    slope = max(log_slope(recent), MIN_SLOPE) * (min(1.0, len(recent) / 7.0) ** 0.5)
     visits = game.get("visits", 0)
     favorites = game.get("favorites", 0)
     fav_share = favorites / visits if visits > 0 else 0.0
